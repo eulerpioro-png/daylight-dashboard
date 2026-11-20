@@ -1,0 +1,12 @@
+:root{
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-lg: 18px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --accent: #6366f1;
+  --accent-rgb: 99,102,241;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(var(--accent-rgb), .14);
+  --accent-soft-2: rgba(var(--accent-rgb), .24);
+  --t: 180ms cubic-bezier(.4,0,.2,1);
+}
