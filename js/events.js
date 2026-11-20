@@ -148,10 +148,15 @@ function handleViewChange(e) {
 
   if (target.dataset.pomo) {
     const key = target.dataset.pomo;
-    const limits = { focus:, short:, long:, longEvery: [1, 12] };
+    const limits = {
+      focus: [1, 120],
+      short: [1, 30],
+      long: [1, 60],
+      longEvery: [1, 12]
+    };
     let value = parseInt(target.value, 10);
     if (!isFinite(value)) value = DEFAULT_SETTINGS.pomodoro[key];
-    value = clamp(value, limits[key], limits[key]);
+    value = clamp(value, limits[key][0], limits[key][1]);
     target.value = value;
     state.settings.pomodoro[key] = value;
     saveState();
