@@ -18,8 +18,16 @@ export function viewHabits() {
     listHTML = `<div class="habit-list">${state.habits.map((h) => {
       const createdKey = habitCreatedKey(h);
       const streak = habitStreak(h);
-      const doneCount = days.filter((d) => h.log[d]).length;
-      const pct = Math.round((doneCount / days.length) * 100);
+      
+      const validDays = days.filter(
+  (d) => d >= createdKey && d <= today
+);
+
+const doneCount = validDays.filter((d) => h.log[d]).length;
+
+const pct = validDays.length
+  ? Math.round((doneCount / validDays.length) * 100)
+  : 0;
 
       const cells = days.map((d) => {
         const on = !!h.log[d];
@@ -47,7 +55,9 @@ export function viewHabits() {
             </div>
           </header>
           <div class="habit-grid" style="--habit-color:${h.color}">${cells}</div>
-          <p class="habit-foot">Last 28 days · ${doneCount} completed (${pct}%)</p>
+          <p class="habit-foot">
+  Last 28 days · ${doneCount}/${validDays.length} possible days (${pct}%)
+</p>
         </article>`;
     }).join("")}</div>`;
   }

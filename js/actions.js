@@ -16,17 +16,45 @@ export function sessionsOn(key) {
 
 export function habitStreak(habit) {
   let streak = 0;
-  let d = new Date();
-  if (!habit.log[dateKey(d)]) d = addDays(d, -1);
-  let guard = 0;
-  while (habit.log[dateKey(d)] && guard < 3650) {
-    streak++;
-    d = addDays(d, -1);
-    guard++;
+  let day = dateKey(new Date());
+
+  // If today is not completed, check yesterday.
+  if (!habit.log[day]) {
+    day = dateKey(addDays(new Date(), -1));
   }
+
+  while (habit.log[day]) {
+    streak++;
+    day = dateKey(addDays(new Date(day + "T12:00:00"), -1));
+  }
+
   return streak;
 }
 
+export function habitMaxStreak(habit) {
+  const createdKey = habitCreatedKey(habit);
+  const today = dateKey();
+
+  const days = Object.keys(habit.log)
+    .filter((day) => isDateKey(day) && day >= createdKey && day <= today)
+    .sort();
+
+  let best = 0;
+  let current = 0;
+  let previous = null;
+
+  for (const day of days) {
+    const expected = previous
+      ? dateKey(addDays(new Date(previous + "T12:00:00"), 1))
+      : null;
+
+    current = day === expected ? current + 1 : 1;
+    best = Math.max(best, current);
+    previous = day;
+  }
+
+  return best;
+}
 export function habitCreatedKey(habit) {
   return dateKey(new Date(habit.createdAt || 0));
 }
@@ -51,14 +79,24 @@ export async function deleteTask(id) {
   toast("Task deleted");
 }
 
+
 export function toggleHabitDay(id, day) {
   const h = state.habits.find((x) => x.id === id);
   if (!h || !isDateKey(day)) return;
-  if (h.log[day]) delete h.log[day];
-  else h.log[day] = true;
+
+  // Prevent changes before creation or after today.
+  if (day < habitCreatedKey(h) || day > dateKey()) return;
+
+  if (h.log[day]) {
+    delete h.log[day];
+  } else {
+    h.log[day] = true;
+  }
+
   saveState();
   renderView(false);
 }
+
 
 export async function deleteHabit(id) {
   const h = state.habits.find((x) => x.id === id);

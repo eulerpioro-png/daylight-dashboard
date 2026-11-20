@@ -1,6 +1,6 @@
 import { dateKey, keyToDate, last7Keys } from "../utils.js";
 import { state } from "../store.js";
-import { focusMinutesOn, habitStreak } from "../actions.js";
+import { focusMinutesOn, habitStreak, habitCreatedKey, habitMaxStreak } from "../actions.js";
 import { barChart, progressRow } from "./shared.js";
 
 export function viewStats() {
@@ -22,17 +22,33 @@ export function viewStats() {
   const totalFocus = state.sessions.reduce((a, s) => a + s.minutes, 0);
   const todayFocus = focusMinutesOn(today);
 
-  const habitRows = state.habits.map((h) => ({
+const habitRows = state.habits.map((h) => {
+  const validDays = keys.filter(
+    (k) => k >= habitCreatedKey(h) && k <= today
+  );
+
+  return {
     name: h.name,
-    done: keys.filter((k) => h.log[k]).length,
+    done: validDays.filter((k) => h.log[k]).length,
+    total: validDays.length,
     color: h.color
-  }));
-  const habitDoneToday = state.habits.filter((h) => h.log[today]).length;
-  const bestStreak = state.habits.reduce((max, h) => Math.max(max, habitStreak(h)), 0);
+  };
+});
+
+const habitDoneToday = state.habits.filter(
+  (h) => h.log[today]
+).length;
+
+const bestStreak = state.habits.reduce(
+  (max, h) => Math.max(max, habitMaxStreak(h)),
+  0
+);
 
   const habitHTML = !state.habits.length
     ? '<p class="muted small">No habits tracked yet.</p>'
-    : habitRows.map((r) => progressRow(r.name, r.done, 7, r.color)).join("");
+    : habitRows.map((r) =>
+    progressRow(r.name, r.done, r.total || 1, r.color)
+  ).join("");
 
   return `
     <div class="page-head">
