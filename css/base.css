@@ -1,3 +1,4 @@
+*,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
 body{
   margin:0;
@@ -23,3 +24,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
 }
 input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5);cursor:pointer}
 html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator{filter:none}
+
+/* Scrollbars */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
