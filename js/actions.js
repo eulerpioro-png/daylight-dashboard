@@ -305,3 +305,22 @@ export async function resetAllData() {
   updateNavActive();
   toast("All data has been reset");
 }
+//navegacion de habits en racha
+
+export function changeHabitMonth(offset) {
+  const currentKey = ui.habitMonth || dateKey();
+  const [year, month] = currentKey.split("-").map(Number);
+
+  const nextDate = new Date(year, month - 1 + offset, 1);
+  const now = new Date();
+  const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  if (nextDate > currentMonth) return;
+
+  ui.habitMonth = [
+    nextDate.getFullYear(),
+    String(nextDate.getMonth() + 1).padStart(2, "0")
+  ].join("-");
+
+  renderView(false);
+}

@@ -4,7 +4,7 @@ import { state, saveState } from "./store.js";
 import { setTheme, setAccent, updateBrand } from "./theme.js";
 import { toast } from "./ui.js";
 import { timer, startTimer, pauseTimer, resetTimer, skipTimer, setTimerMode, modeDuration, updateTimerUI, tickTimer } from "./timer.js";
-import { toggleTask, editTask, deleteTask, toggleHabitDay, deleteHabit, editNote, deleteNote, saveQuickNote, exportData, importData, resetAllData } from "./actions.js";
+import { toggleTask, editTask, deleteTask, toggleHabitDay, deleteHabit, editNote, deleteNote, saveQuickNote, exportData, importData, resetAllData, changeHabitMonth } from "./actions.js";
 import { ui, navigate, renderView, updateNavActive } from "./router.js";
 import { tickClock } from "./clock.js";
 
@@ -28,6 +28,11 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+
+    case "change-habit-month":
+    changeHabitMonth(Number(el.dataset.offset));
+    break;
+
     case "toggle-task": toggleTask(id); break;
     case "edit-task": {
       const t = state.tasks.find((x) => x.id === id);
@@ -45,6 +50,7 @@ function handleViewClick(e) {
       $$(".swatch[data-action='pick-color']").forEach((b) => {
         b.classList.toggle("active", b.dataset.color === ui.habitColor);
       });
+      
       break;
     }
 
