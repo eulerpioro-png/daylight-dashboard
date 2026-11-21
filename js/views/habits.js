@@ -28,7 +28,7 @@ export function viewHabits() {
     const dayNumber = i - firstWeekday + 1;
 
     if (dayNumber < 1 || dayNumber > daysInMonth) {
-      calendarDays.push('<span class="hcell-empty"></span>');
+      calendarDays.push(null);
       continue;
     }
 
@@ -65,7 +65,9 @@ export function viewHabits() {
         .join("");
 
       const cells = calendarDays.map((d) => {
-        if (typeof d !== "string") return d;
+        if (d === null) {
+        return '<span class="hcell-empty"></span>';
+        }
 
         const on = !!h.log[d];
         const disabled = d < createdKey || d > today;
