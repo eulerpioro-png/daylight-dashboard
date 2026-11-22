@@ -7,6 +7,9 @@ import { timer, startTimer, pauseTimer, resetTimer, skipTimer, setTimerMode, mod
 import { toggleTask, editTask, deleteTask, toggleHabitDay, deleteHabit, editNote, deleteNote, saveQuickNote, exportData, importData, resetAllData, changeHabitMonth } from "./actions.js";
 import { ui, navigate, renderView, updateNavActive } from "./router.js";
 import { tickClock } from "./clock.js";
+import { getRecentGames, buildPgn } from "./integrations/chesscom.js";
+import { createStudy, importPgn } from "./integrations/lichess.js";
+
 
 function handleViewClick(e) {
   const themeBtn = e.target.closest("[data-theme-opt]");
@@ -79,8 +82,74 @@ function handleViewClick(e) {
   }
 }
 
+
+async function handleLichessImport(form) {
+  const usernameInput = form.querySelector("#chesscom-username");
+  const tokenInput = form.querySelector("#lichess-token");
+  const nameInput = form.querySelector("#lichess-study-name");
+  const button = form.querySelector("#lichess-import-btn");
+  const status = $("#lichess-status");
+  const result = $("#lichess-result");
+
+  const username = usernameInput.value.trim();
+  const token = tokenInput.value.trim();
+  const studyName = nameInput.value.trim();
+
+  if (!username || !token || !studyName) return;
+
+  const originalButtonContent = button.innerHTML;
+  let study = null;
+
+  button.disabled = true;
+  button.textContent = "Importing...";
+  result.replaceChildren();
+
+  try {
+    status.textContent = "Fetching Chess.com games...";
+
+    const games = await getRecentGames(username, 63);
+    const pgn = buildPgn(games);
+
+    status.textContent = `${games.length} games found. Creating Lichess study...`;
+
+    study = await createStudy(token, studyName);
+
+    status.textContent = "Importing games into Lichess...";
+
+    await importPgn(token, study.id, pgn);
+
+    status.textContent = `${games.length} games imported successfully.`;
+
+    toast("Games imported successfully", "success");
+
+  } catch (error) {
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    tokenInput.value = "";
+    button.disabled = false;
+    button.innerHTML = originalButtonContent;
+
+    if (study) {
+      const link = document.createElement("a");
+      link.href = study.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Open Lichess study";
+
+      result.replaceChildren(link);
+    }
+  }
+}
+
 function handleViewSubmit(e) {
   const form = e.target;
+  if (form.id === "lichess-import-form") {
+  e.preventDefault();
+  handleLichessImport(form);
+  return;
+  }
 
   if (form.id === "task-form") {
     e.preventDefault();

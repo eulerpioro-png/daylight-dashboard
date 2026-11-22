@@ -2,14 +2,37 @@ export const APP_NAME = "Daylight";
 export const STORAGE_KEY = "daylight.v1";
 export const RING_CIRCUMFERENCE = 2 * Math.PI * 104;
 
-export const ROUTES = ["dashboard", "tasks", "habits", "focus", "notes", "stats", "settings"];
+export const ROUTES = [
+  "dashboard",
+  "tasks",
+  "habits",
+  "focus",
+  "notes",
+  "stats",
+  "lichess",
+  "settings"
+];
+
 export const ROUTE_TITLES = {
-  dashboard: "Dashboard", tasks: "Tasks", habits: "Habits",
-  focus: "Focus", notes: "Notes", stats: "Statistics", settings: "Settings"
+  dashboard: "Dashboard",
+  tasks: "Tasks",
+  habits: "Habits",
+  focus: "Focus",
+  notes: "Notes",
+  stats: "Statistics",
+  lichess: "Lichess",
+  settings: "Settings"
 };
+
 export const MOBILE_TITLES = {
-  dashboard: "Home", tasks: "Tasks", habits: "Habits",
-  focus: "Focus", notes: "Notes", stats: "Stats", settings: "Settings"
+  dashboard: "Home",
+  tasks: "Tasks",
+  habits: "Habits",
+  focus: "Focus",
+  notes: "Notes",
+  stats: "Stats",
+  lichess: "Lichess",
+  settings: "Settings"
 };
 
 export const ACCENTS = ["#6366f1", "#8b5cf6", "#ec4899", "#ef4444", "#f59e0b", "#10b981", "#06b6d4", "#3b82f6"];
