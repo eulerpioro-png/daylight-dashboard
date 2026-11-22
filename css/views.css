@@ -459,3 +459,19 @@
 .hcell-empty {
   aspect-ratio: 1;
 }
+/*other*/
+
+/* Lichess */
+#lichess-status {
+  margin-top: 14px;
+}
+
+#lichess-result {
+  margin-top: 10px;
+}
+
+#lichess-result a {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}

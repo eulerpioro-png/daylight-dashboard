@@ -21,8 +21,8 @@ export function viewLichess() {
       </p>
 
       <form id="lichess-import-form">
-        <div class="form-group">
-          <label for="chesscom-username">Chess.com username</label>
+        <div class="field">
+          <span>Chess.com username</span>
           <input
             class="input"
             type="text"
@@ -32,8 +32,8 @@ export function viewLichess() {
           >
         </div>
 
-        <div class="form-group">
-          <label for="lichess-token">Lichess API token</label>
+        <div class="field">
+          <span>Lichess API token</span>
           <input
             class="input"
             type="password"
@@ -44,8 +44,8 @@ export function viewLichess() {
           >
         </div>
 
-        <div class="form-group">
-          <label for="lichess-study-name">Study name</label>
+        <div class="field">
+          <span>Study name</span>
           <input
             class="input"
             type="text"
