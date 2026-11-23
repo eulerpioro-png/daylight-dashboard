@@ -1,4 +1,3 @@
-
 const CHESSCOM_API = "https://api.chess.com/pub";
 
 async function fetchJson(url) {

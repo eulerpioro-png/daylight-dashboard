@@ -81,3 +81,10 @@
     scroll-behavior: auto !important;
   }
 }
+@media (max-width: 600px) {
+  .lichess-study-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

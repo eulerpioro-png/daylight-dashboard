@@ -6,8 +6,45 @@ export function viewLichess() {
     <div class="page-head">
       <div>
         <h1>Lichess</h1>
-        <p class="muted small">Chess.com → Lichess</p>
+        <p class="muted small">Study library and game import</p>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="widget-head">
+        <h2>Study library</h2>
+        ${icon("library")}
+      </div>
+
+      <p class="muted small">
+        View your Lichess studies and access them directly.
+      </p>
+
+      <form id="lichess-studies-form" >
+        <div class="field">
+          <span>Lichess API token</span>
+          <input
+            class="input"
+            type="password"
+            id="lichess-studies-token"
+            placeholder="Paste your API token"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <button
+          class="btn btn-primary"
+          type="submit"
+          id="lichess-studies-btn"
+        >
+          ${icon("refresh-cw")}
+          Load studies
+        </button>
+      </form>
+
+      <div id="lichess-studies-status" class="small muted" aria-live="polite"></div>
+      <div id="lichess-studies-list"></div>
     </div>
 
     <div class="card">

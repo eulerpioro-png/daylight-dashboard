@@ -475,3 +475,24 @@
   font-size: 13px;
   font-weight: 600;
 }
+.lichess-study-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lichess-study-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lichess-study-item a {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
