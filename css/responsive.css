@@ -88,3 +88,8 @@
     gap: 8px;
   }
 }
+@media (max-width: 600px) {
+  .lichess-study-actions {
+    flex-wrap: wrap;
+  }
+}

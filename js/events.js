@@ -8,8 +8,15 @@ import { toggleTask, editTask, deleteTask, toggleHabitDay, deleteHabit, editNote
 import { ui, navigate, renderView, updateNavActive } from "./router.js";
 import { tickClock } from "./clock.js";
 import { getRecentGames, buildPgn } from "./integrations/chesscom.js";
-import { createStudy, importPgn,getStudies } from "./integrations/lichess.js";
+import {
+  getStudies,
+  getStudyGames,
+  getLatestStudyGame,
+  createStudy,
+  importPgn
+} from "./integrations/lichess.js";
 
+let activeLichessToken = "";
 
 function handleViewClick(e) {
   const themeBtn = e.target.closest("[data-theme-opt]");
@@ -31,7 +38,9 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
-
+    case "inspect-study":
+      handleLichessStudyInspect(id, el);
+      break;
     case "change-habit-month":
     changeHabitMonth(Number(el.dataset.offset));
     break;
@@ -101,6 +110,7 @@ async function handleLichessStudies(form) {
 
   try {
     const studies = await getStudies(token);
+    activeLichessToken = token;
 
     status.textContent = `${studies.length} studies found.`;
 
@@ -112,33 +122,51 @@ async function handleLichessStudies(form) {
     const fragment = document.createDocumentFragment();
 
     for (const study of studies) {
-      const item = document.createElement("div");
-      item.className = "lichess-study-item";
+    const item = document.createElement("div");
+    item.className = "lichess-study-item";
+    item.id = `lichess-study-${study.id}`;
 
-      const info = document.createElement("div");
-      info.className = "lichess-study-info";
+    const info = document.createElement("div");
+    info.className = "lichess-study-info";
 
-      const name = document.createElement("strong");
-      name.textContent = study.name || "Untitled study";
+    const name = document.createElement("strong");
+    name.textContent = study.name || "Untitled study";
 
-      const dates = document.createElement("span");
-      dates.className = "muted small";
+    const dates = document.createElement("span");
+    dates.className = "muted small";
 
-      const created = new Date(study.createdAt).toLocaleDateString();
-      const updated = new Date(study.updatedAt).toLocaleDateString();
+    const created = new Date(study.createdAt).toLocaleDateString();
+    const updated = new Date(study.updatedAt).toLocaleDateString();
 
-      dates.textContent = `Created: ${created} · Updated: ${updated}`;
+    dates.textContent = `Created: ${created} · Updated: ${updated}`;
 
-      const link = document.createElement("a");
-      link.href = study.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "Open study";
+    const actions = document.createElement("div");
+    actions.className = "lichess-study-actions";
 
-      info.append(name, dates);
-      item.append(info, link);
-      fragment.append(item);
-    }
+    const inspectButton = document.createElement("button");
+    inspectButton.className = "btn";
+    inspectButton.type = "button";
+    inspectButton.dataset.action = "inspect-study";
+    inspectButton.dataset.id = study.id;
+    inspectButton.textContent = "Inspect";
+
+    const link = document.createElement("a");
+    link.href = study.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open study";
+
+    info.append(name, dates);
+    actions.append(inspectButton, link);
+    item.append(info, actions);
+
+    const details = document.createElement("div");
+    details.id = `lichess-details-${study.id}`;
+    details.className = "lichess-study-details";
+
+    item.append(details);
+    fragment.append(item);
+}
 
     list.append(fragment);
 
@@ -150,6 +178,66 @@ async function handleLichessStudies(form) {
     tokenInput.value = "";
     button.disabled = false;
     button.innerHTML = originalButtonContent;
+  }
+}
+
+async function handleLichessStudyInspect(studyId, button) {
+  const details = $(`#lichess-details-${studyId}`);
+
+  if (!details || !activeLichessToken) {
+    toast("Load your studies first.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Loading...";
+  details.textContent = "Reading study chapters...";
+
+  try {
+    const games = await getStudyGames(activeLichessToken, studyId);
+    const latest = getLatestStudyGame(games);
+
+    details.replaceChildren();
+
+    const count = document.createElement("p");
+    count.textContent = `${games.length} chapters`;
+    details.append(count);
+
+    if (!latest) {
+      const message = document.createElement("p");
+      message.className = "muted small";
+      message.textContent = "No dated games found in this study.";
+      details.append(message);
+      return;
+    }
+
+    const latestLabel = document.createElement("p");
+    latestLabel.className = "small";
+    latestLabel.textContent = `Latest game: ${latest.date}`;
+
+    const players = document.createElement("p");
+    players.className = "muted small";
+    players.textContent =
+      `${latest.white} vs ${latest.black} · ${latest.result}`;
+
+    details.append(latestLabel, players);
+
+    if (latest.site) {
+      const sourceLink = document.createElement("a");
+      sourceLink.href = latest.site;
+      sourceLink.target = "_blank";
+      sourceLink.rel = "noopener noreferrer";
+      sourceLink.textContent = "Original Chess.com game";
+      details.append(sourceLink);
+    }
+
+  } catch (error) {
+    details.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Inspect";
   }
 }
 

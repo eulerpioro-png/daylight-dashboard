@@ -496,3 +496,26 @@
   font-size: 0.85rem;
 }
 
+.lichess-study-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.lichess-study-details {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.lichess-study-details p {
+  margin: 4px 0;
+}
+
+.lichess-study-details a {
+  display: inline-block;
+  margin-top: 6px;
+}
+

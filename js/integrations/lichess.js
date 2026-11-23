@@ -93,6 +93,86 @@ export async function getStudies(token) {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+export async function getStudyGames(token, studyId) {
+  if (!studyId) {
+    throw new Error("A study ID is required.");
+  }
+
+  const response = await fetch(
+    `${LICHESS_API}/study/${encodeURIComponent(studyId)}.pgn`,
+    {
+      headers: {
+        ...getAuthHeaders(token, "application/x-chess-pgn")
+      }
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+
+    throw new Error(
+      `Could not export study (${response.status}): ${errorText}`
+    );
+  }
+
+  const pgn = await response.text();
+
+  if (!pgn.trim()) {
+    return [];
+  }
+
+  // Each chapter starts with an Event tag.
+  const chapters = pgn
+    .split(/(?=^\[Event\s)/m)
+    .map((chapter) => chapter.trim())
+    .filter(Boolean);
+
+  return chapters.map((chapter) => {
+    const tags = {};
+
+    const tagRegex = /^\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"])*)"\]/gm;
+
+    let match;
+
+    while ((match = tagRegex.exec(chapter)) !== null) {
+      tags[match[1]] = match[2]
+        .replace(/\\"/g, '"')
+        .replace(/\\\\/g, "\\");
+    }
+
+    const date = tags.Date || "";
+
+    let timestamp = null;
+
+    if (/^\d{4}\.\d{2}\.\d{2}$/.test(date)) {
+      const [year, month, day] = date.split(".").map(Number);
+      const parsedDate = new Date(Date.UTC(year, month - 1, day));
+
+      if (!Number.isNaN(parsedDate.getTime())) {
+        timestamp = parsedDate.getTime() / 1000;
+      }
+    }
+
+    return {
+      event: tags.Event || "Unknown",
+      date,
+      timestamp,
+      site: tags.Site || "",
+      white: tags.White || "Unknown",
+      black: tags.Black || "Unknown",
+      result: tags.Result || "*"
+    };
+  });
+}
+
+export function getLatestStudyGame(games) {
+  const datedGames = games
+    .filter((game) => game.timestamp !== null)
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  return datedGames[0] || null;
+}
+
 export async function createStudy(token, name) {
   const studyName = String(name).trim();
 
