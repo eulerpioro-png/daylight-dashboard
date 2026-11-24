@@ -7,7 +7,12 @@ import { timer, startTimer, pauseTimer, resetTimer, skipTimer, setTimerMode, mod
 import { toggleTask, editTask, deleteTask, toggleHabitDay, deleteHabit, editNote, deleteNote, saveQuickNote, exportData, importData, resetAllData, changeHabitMonth } from "./actions.js";
 import { ui, navigate, renderView, updateNavActive } from "./router.js";
 import { tickClock } from "./clock.js";
-import { getRecentGames, buildPgn } from "./integrations/chesscom.js";
+import {
+  getRecentGames,
+  getGamesSince,
+  buildPgn,
+  getGameInfo
+} from "./integrations/chesscom.js";
 import {
   getStudies,
   getStudyGames,
@@ -17,6 +22,85 @@ import {
 } from "./integrations/lichess.js";
 
 let activeLichessToken = "";
+let activeChesscomUsername = "";
+const pendingLichessSync = new Map();
+const STUDY_GAME_LIMIT = 63;
+
+function normalizeGameUrl(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+    return `${url.origin}${url.pathname}`
+      .replace(/\/+$/, "")
+      .toLowerCase();
+  } catch {
+    return String(value)
+      .trim()
+      .replace(/\/+$/, "")
+      .toLowerCase();
+  }
+}
+
+function renderLichessSyncPreview(studyId, games, details, studyGameCount) {
+  details.replaceChildren();
+
+  if (!games.length) {
+    pendingLichessSync.delete(studyId);
+    details.textContent = "Your study is up to date.";
+    return;
+  }
+
+  pendingLichessSync.set(studyId, games);
+
+  const remaining = Math.max(0, STUDY_GAME_LIMIT - studyGameCount);
+
+  const summary = document.createElement("p");
+  summary.textContent = `${games.length} new games found. ${remaining} chapter slots remaining.`;
+  details.append(summary);
+
+  const list = document.createElement("div");
+  list.className = "lichess-sync-list";
+
+  games.forEach((game) => {
+    const info = getGameInfo(game);
+
+    const item = document.createElement("div");
+    item.className = "lichess-sync-item";
+
+    const players = document.createElement("strong");
+    players.textContent = `${info.white} – ${info.black}`;
+
+    const metadata = document.createElement("span");
+    metadata.className = "muted small";
+    metadata.textContent =
+      `${info.date.toLocaleDateString()} · ${info.result}`;
+
+    item.append(players, metadata);
+
+    list.append(item);
+  });
+
+  details.append(list);
+
+  const importButton = document.createElement("button");
+  importButton.type = "button";
+  importButton.className = "btn btn-primary";
+  importButton.dataset.action = "import-sync";
+  importButton.dataset.id = studyId;
+  importButton.textContent = `Import ${games.length} games`;
+  importButton.disabled = games.length > remaining || remaining === 0;
+
+  details.append(importButton);
+
+  if (games.length > remaining) {
+    const warning = document.createElement("p");
+    warning.className = "muted small";
+    warning.textContent =
+      "There are not enough chapter slots. Create a continuation study before importing these games.";
+    details.append(warning);
+  }
+}
 
 function handleViewClick(e) {
   const themeBtn = e.target.closest("[data-theme-opt]");
@@ -38,6 +122,12 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+    case "import-sync":
+      handleLichessSyncImport(id, el);
+      break;
+    case "sync-study":
+      handleLichessStudySync(id, el);
+      break;
     case "inspect-study":
       handleLichessStudyInspect(id, el);
       break;
@@ -92,6 +182,7 @@ function handleViewClick(e) {
 }
 
 async function handleLichessStudies(form) {
+  const username = form.querySelector("#lichess-studies-chesscom").value.trim();
   const tokenInput = form.querySelector("#lichess-studies-token");
   const button = form.querySelector("#lichess-studies-btn");
   const status = $("#lichess-studies-status");
@@ -111,7 +202,7 @@ async function handleLichessStudies(form) {
   try {
     const studies = await getStudies(token);
     activeLichessToken = token;
-
+    activeChesscomUsername = username;
     status.textContent = `${studies.length} studies found.`;
 
     if (!studies.length) {
@@ -150,6 +241,13 @@ async function handleLichessStudies(form) {
     inspectButton.dataset.id = study.id;
     inspectButton.textContent = "Inspect";
 
+    const syncButton = document.createElement("button");
+    syncButton.type = "button";
+    syncButton.className = "btn";
+    syncButton.dataset.action = "sync-study";
+    syncButton.dataset.id = study.id;
+    syncButton.textContent = "Sync";
+
     const link = document.createElement("a");
     link.href = study.url;
     link.target = "_blank";
@@ -157,7 +255,7 @@ async function handleLichessStudies(form) {
     link.textContent = "Open study";
 
     info.append(name, dates);
-    actions.append(inspectButton, link);
+    actions.append(inspectButton, link, syncButton);
     item.append(info, actions);
 
     const details = document.createElement("div");
@@ -241,6 +339,103 @@ async function handleLichessStudyInspect(studyId, button) {
   }
 }
 
+async function handleLichessStudySync(studyId, button) {
+  const details = document.getElementById(`lichess-details-${studyId}`);
+
+  if (!activeLichessToken || !activeChesscomUsername) {
+    toast("Load your studies with both accounts first.");
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Checking...";
+  details.textContent = "Comparing Chess.com games...";
+
+  try {
+    const studyGames = await getStudyGames(activeLichessToken, studyId);
+
+    if (!studyGames.length) {
+      throw new Error("This study has no games to compare.");
+    }
+
+    const datedGames = studyGames
+      .filter((game) => game.timestamp !== null)
+      .sort((a, b) => a.timestamp - b.timestamp);
+
+    if (!datedGames.length) {
+      throw new Error("Could not determine the study's earliest game date.");
+    }
+
+    const earliestTimestamp = datedGames[0].timestamp;
+
+    const chesscomGames = await getGamesSince(
+      activeChesscomUsername,
+      earliestTimestamp
+    );
+
+    const existingUrls = new Set(
+      studyGames
+        .map((game) => normalizeGameUrl(game.site))
+        .filter(Boolean)
+    );
+
+    const newGames = chesscomGames.filter((game) => {
+      const url = normalizeGameUrl(game.url);
+      return url && !existingUrls.has(url);
+    });
+
+    renderLichessSyncPreview(
+      studyId,
+      newGames,
+      details,
+      studyGames.length
+    );
+  } catch (error) {
+    details.textContent = error.message;
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+async function handleLichessSyncImport(studyId, button) {
+  const details = document.getElementById(`lichess-details-${studyId}`);
+  const games = pendingLichessSync.get(studyId);
+
+  if (!games?.length) {
+    toast("There are no pending games to import.");
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Importing...";
+
+  try {
+    const pgn = buildPgn(games);
+
+    await importPgn(activeLichessToken, studyId, pgn);
+
+    pendingLichessSync.delete(studyId);
+
+    details.replaceChildren();
+
+    const message = document.createElement("p");
+    message.textContent = `${games.length} games imported successfully.`;
+    details.append(message);
+
+    toast("Games imported successfully.");
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = originalText;
+
+    toast(error.message);
+  }
+}
 async function handleLichessImport(form) {
   const usernameInput = form.querySelector("#chesscom-username");
   const tokenInput = form.querySelector("#lichess-token");

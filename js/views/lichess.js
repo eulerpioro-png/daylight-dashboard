@@ -22,6 +22,16 @@ export function viewLichess() {
 
       <form id="lichess-studies-form" >
         <div class="field">
+          <span>Chess.com username</span>
+          <input
+            class="input"
+            type="text"
+            id="lichess-studies-chesscom"
+            placeholder="Your Chess.com username"
+            required
+          >
+        </div>
+        <div class="field">
           <span>Lichess API token</span>
           <input
             class="input"
