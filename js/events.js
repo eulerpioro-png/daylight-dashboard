@@ -21,10 +21,17 @@ import {
   importPgn
 } from "./integrations/lichess.js";
 import { parsePgnText } from "./integrations/pgn.js";
+import { Chessboard } from "../lib/cm-chessboard/src/Chessboard.js";
 
 let activePgnGames = [];
 let activeLichessToken = "";
 let activeChesscomUsername = "";
+let activeChessboard = null;
+let currentPgnGameIndex = 0;
+let currentPlyIndex = -1;
+
+const START_FEN =
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const pendingLichessSync = new Map();
 const STUDY_GAME_LIMIT = 63;
 
@@ -124,6 +131,16 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+    case "chess-prev":
+      navigateChessMove(-1);
+      break;
+
+    case "chess-next":
+      navigateChessMove(1);
+      break;
+    case "select-chess-game":
+      selectChessGame(Number(el.dataset.index));
+      break;
     case "import-sync":
       handleLichessSyncImport(id, el);
       break;
@@ -203,13 +220,23 @@ async function handleChessFileChange(input) {
     status.textContent =
       `${file.name} · ${games.length} games loaded.`;
 
+    const layout = document.createElement("div");
+    layout.className = "chess-layout";
+
     const list = document.createElement("div");
     list.className = "chess-game-list";
 
+    const notation = document.createElement("div");
+    notation.className = "chess-notation";
+
     games.forEach((game, index) => {
       const tags = game.header.tags;
-      const item = document.createElement("div");
+      const item = document.createElement("button");
+
+      item.type = "button";
       item.className = "chess-game-item";
+      item.dataset.action = "select-chess-game";
+      item.dataset.index = index;
 
       const title = document.createElement("strong");
       title.textContent =
@@ -218,19 +245,21 @@ async function handleChessFileChange(input) {
       const metadata = document.createElement("p");
       metadata.className = "muted small";
 
-      const date = tags.Date || "Unknown date";
-      const event = tags.Event || "Unknown event";
-      const result = tags.Result || "*";
-      const moveCount = game.history.moves.length;
-
       metadata.textContent =
-        `${date} · ${event} · ${result} · ${moveCount} moves`;
+        `${tags.Date || "Unknown date"} · ` +
+        `${tags.Event || "Unknown event"} · ` +
+        `${tags.Result || "*"}`;
 
       item.append(title, metadata);
       list.append(item);
     });
 
-    viewer.append(list);
+    layout.append(list, notation);
+    viewer.append(layout);
+
+    if (games.length > 0) {
+      selectChessGame(0);
+    }
 
   } catch (error) {
     activePgnGames = [];
@@ -238,6 +267,115 @@ async function handleChessFileChange(input) {
     viewer.replaceChildren();
     toast(error.message, "error");
   }
+}
+
+function selectChessGame(index) {
+  const game = activePgnGames[index];
+  const notation = document.querySelector(".chess-notation");
+
+  if (!game || !notation) return;
+
+  currentPgnGameIndex = index;
+  currentPlyIndex = -1;
+
+  // Destroy the previous board
+  if (activeChessboard) {
+    activeChessboard.destroy();
+    activeChessboard = null;
+  }
+
+  notation.replaceChildren();
+
+  const tags = game.header.tags;
+
+  const title = document.createElement("h2");
+  title.textContent =
+    `${tags.White || "Unknown"} – ${tags.Black || "Unknown"}`;
+
+  const boardContainer = document.createElement("div");
+  boardContainer.className = "chess-board";
+  boardContainer.id = "chess-board";
+
+  const controls = document.createElement("div");
+  controls.className = "chess-controls";
+
+  controls.innerHTML = `
+    <button class="btn" data-action="chess-prev" disabled>
+      Previous
+    </button>
+    <span class="chess-move-counter">Starting position</span>
+    <button class="btn" data-action="chess-next">
+      Next
+    </button>
+  `;
+
+  const moves = document.createElement("pre");
+  moves.className = "chess-pgn-text";
+  moves.textContent = game.render(false, true, true);
+
+  notation.append(title, boardContainer, controls, moves);
+
+  const initialFen =
+    tags.SetUp === "1" && tags.FEN
+      ? tags.FEN
+      : START_FEN;
+
+  activeChessboard = new Chessboard(boardContainer, {
+    position: initialFen,
+    assetsUrl: "./lib/cm-chessboard/assets/"
+  });
+
+  document.querySelectorAll(".chess-game-item").forEach((item) => {
+    item.classList.toggle(
+      "active",
+      Number(item.dataset.index) === index
+    );
+  });
+}
+
+function navigateChessMove(direction) {
+  const game = activePgnGames[currentPgnGameIndex];
+
+  if (!game || !activeChessboard) return;
+
+  const moves = game.history.moves;
+  const nextIndex = currentPlyIndex + direction;
+
+  if (nextIndex < -1 || nextIndex >= moves.length) return;
+
+  currentPlyIndex = nextIndex;
+
+  const tags = game.header.tags;
+
+  const initialFen =
+    tags.SetUp === "1" && tags.FEN
+      ? tags.FEN
+      : START_FEN;
+
+  const fen = currentPlyIndex === -1
+    ? initialFen
+    : moves[currentPlyIndex].fen;
+
+  activeChessboard.setPosition(fen, true);
+
+  const previousButton = document.querySelector(
+    '[data-action="chess-prev"]'
+  );
+
+  const nextButton = document.querySelector(
+    '[data-action="chess-next"]'
+  );
+
+  const counter = document.querySelector(".chess-move-counter");
+
+  previousButton.disabled = currentPlyIndex === -1;
+  nextButton.disabled = currentPlyIndex === moves.length - 1;
+
+  counter.textContent = currentPlyIndex === -1
+    ? "Starting position"
+    : `Move ${Math.ceil(moves[currentPlyIndex].ply / 2)} · ${
+        moves[currentPlyIndex].color === "w" ? "White" : "Black"
+      }`;
 }
 
 async function handleLichessStudies(form) {

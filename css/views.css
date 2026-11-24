@@ -533,3 +533,73 @@
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
+
+.chess-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.chess-game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chess-game-item {
+  width: 100%;
+  padding: 0.85rem;
+  text-align: left;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.chess-game-item.active {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.chess-game-item p {
+  margin: 0.35rem 0 0;
+}
+
+.chess-notation {
+  min-width: 0;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.chess-notation h2 {
+  margin-top: 0;
+}
+
+.chess-pgn-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.8;
+}
+.chess-board {
+  width: 100%;
+  max-width: 480px;
+  margin: 20px auto;
+}
+
+.chess-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.chess-move-counter {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
