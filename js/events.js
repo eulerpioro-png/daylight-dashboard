@@ -20,7 +20,9 @@ import {
   createStudy,
   importPgn
 } from "./integrations/lichess.js";
+import { parsePgnText } from "./integrations/pgn.js";
 
+let activePgnGames = [];
 let activeLichessToken = "";
 let activeChesscomUsername = "";
 const pendingLichessSync = new Map();
@@ -178,6 +180,63 @@ function handleViewClick(e) {
       break;
     }
     case "reset": resetAllData(); break;
+  }
+}
+
+async function handleChessFileChange(input) {
+  const file = input.files?.[0];
+  const status = document.getElementById("chess-file-status");
+  const viewer = document.getElementById("chess-viewer");
+
+  if (!file) return;
+
+  status.textContent = "Reading PGN file...";
+  viewer.replaceChildren();
+  activePgnGames = [];
+
+  try {
+    const text = await file.text();
+    const games = parsePgnText(text);
+
+    activePgnGames = games;
+
+    status.textContent =
+      `${file.name} · ${games.length} games loaded.`;
+
+    const list = document.createElement("div");
+    list.className = "chess-game-list";
+
+    games.forEach((game, index) => {
+      const tags = game.header.tags;
+      const item = document.createElement("div");
+      item.className = "chess-game-item";
+
+      const title = document.createElement("strong");
+      title.textContent =
+        `${tags.White || "Unknown"} – ${tags.Black || "Unknown"}`;
+
+      const metadata = document.createElement("p");
+      metadata.className = "muted small";
+
+      const date = tags.Date || "Unknown date";
+      const event = tags.Event || "Unknown event";
+      const result = tags.Result || "*";
+      const moveCount = game.history.moves.length;
+
+      metadata.textContent =
+        `${date} · ${event} · ${result} · ${moveCount} moves`;
+
+      item.append(title, metadata);
+      list.append(item);
+    });
+
+    viewer.append(list);
+
+  } catch (error) {
+    activePgnGames = [];
+    status.textContent = `Error: ${error.message}`;
+    viewer.replaceChildren();
+    toast(error.message, "error");
   }
 }
 
@@ -565,7 +624,11 @@ function handleViewSubmit(e) {
 
 function handleViewChange(e) {
   const target = e.target;
-
+  if (e.target.id === "chess-pgn-file") {
+    handleChessFileChange(e.target);
+    return;
+  }
+  
   if (target.id === "task-sort") {
     ui.taskSort = target.value;
     renderView(false);

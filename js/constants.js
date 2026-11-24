@@ -10,6 +10,7 @@ export const ROUTES = [
   "notes",
   "stats",
   "lichess",
+  "chess",
   "settings"
 ];
 
@@ -21,6 +22,7 @@ export const ROUTE_TITLES = {
   notes: "Notes",
   stats: "Statistics",
   lichess: "Lichess",
+  chess: "Chess",
   settings: "Settings"
 };
 

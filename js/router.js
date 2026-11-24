@@ -10,6 +10,7 @@ import { viewNotes } from "./views/notes.js";
 import { viewStats } from "./views/stats.js";
 import { viewSettings } from "./views/settings.js";
 import { viewLichess } from "./views/lichess.js";
+import { viewChess } from "./views/chess.js";
 
 export const ui = {
   route: "dashboard",
@@ -27,6 +28,7 @@ const VIEWS = {
   stats: viewStats,
   settings: viewSettings,
   lichess: viewLichess,
+  chess: viewChess,
 };
 
 export function renderView(animate) {
