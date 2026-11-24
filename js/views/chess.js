@@ -1,0 +1,35 @@
+import { icon } from "../icons.js";
+
+export function viewChess() {
+  return `
+    <div class="page-head">
+      <div>
+        <h1>Chess</h1>
+        <p class="muted small">PGN viewer</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="widget-head">
+        <h2>Open PGN file</h2>
+        ${icon("file-up")}
+      </div>
+
+      <div class="field">
+        <span>Select a PGN file</span>
+        <input
+          class="input"
+          type="file"
+          id="chess-pgn-file"
+          accept=".pgn,text/plain"
+        >
+      </div>
+
+      <div id="chess-file-status" class="small muted" aria-live="polite">
+        No file selected.
+      </div>
+    </div>
+
+    <div id="chess-viewer"></div>
+  `;
+}
