@@ -22,6 +22,7 @@ import {
 } from "./integrations/lichess.js";
 import { parsePgnText } from "./integrations/pgn.js";
 import { Chessboard } from "../lib/cm-chessboard/src/Chessboard.js";
+import { renderChessNotation } from "./chess/notation.js";
 
 let activePgnGames = [];
 let activeLichessToken = "";
@@ -131,10 +132,12 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+    case "select-chess-move":
+      selectChessMove(Number(el.dataset.ply) - 1);
+      break;
     case "chess-prev":
       navigateChessMove(-1);
       break;
-
     case "chess-next":
       navigateChessMove(1);
       break;
@@ -309,9 +312,10 @@ function selectChessGame(index) {
     </button>
   `;
 
-  const moves = document.createElement("pre");
+  const moves = document.createElement("div");
   moves.className = "chess-pgn-text";
-  moves.textContent = game.render(false, true, true);
+
+  renderChessNotation(game, moves);
 
   notation.append(title, boardContainer, controls, moves);
 
@@ -333,17 +337,16 @@ function selectChessGame(index) {
   });
 }
 
-function navigateChessMove(direction) {
+function selectChessMove(index) {
   const game = activePgnGames[currentPgnGameIndex];
 
   if (!game || !activeChessboard) return;
 
   const moves = game.history.moves;
-  const nextIndex = currentPlyIndex + direction;
 
-  if (nextIndex < -1 || nextIndex >= moves.length) return;
+  if (index < -1 || index >= moves.length) return;
 
-  currentPlyIndex = nextIndex;
+  currentPlyIndex = index;
 
   const tags = game.header.tags;
 
@@ -352,11 +355,18 @@ function navigateChessMove(direction) {
       ? tags.FEN
       : START_FEN;
 
-  const fen = currentPlyIndex === -1
+  const fen = index === -1
     ? initialFen
-    : moves[currentPlyIndex].fen;
+    : moves[index].fen;
 
   activeChessboard.setPosition(fen, true);
+
+  document.querySelectorAll(".chess-move").forEach((button) => {
+    button.classList.toggle(
+      "active",
+      Number(button.dataset.ply) === (index === -1 ? 0 : moves[index].ply)
+    );
+  });
 
   const previousButton = document.querySelector(
     '[data-action="chess-prev"]'
@@ -368,14 +378,18 @@ function navigateChessMove(direction) {
 
   const counter = document.querySelector(".chess-move-counter");
 
-  previousButton.disabled = currentPlyIndex === -1;
-  nextButton.disabled = currentPlyIndex === moves.length - 1;
+  previousButton.disabled = index === -1;
+  nextButton.disabled = index === moves.length - 1;
 
-  counter.textContent = currentPlyIndex === -1
+  counter.textContent = index === -1
     ? "Starting position"
-    : `Move ${Math.ceil(moves[currentPlyIndex].ply / 2)} · ${
-        moves[currentPlyIndex].color === "w" ? "White" : "Black"
+    : `Move ${Math.ceil(moves[index].ply / 2)} · ${
+        moves[index].color === "w" ? "White" : "Black"
       }`;
+}
+
+function navigateChessMove(direction) {
+  selectChessMove(currentPlyIndex + direction);
 }
 
 async function handleLichessStudies(form) {
