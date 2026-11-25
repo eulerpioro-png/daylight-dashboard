@@ -59,7 +59,7 @@ function renderVariation(moves) {
   return container;
 }
 
-function renderMoves(moves, container, isMainline = false) {
+function renderMoves(moves, container) {
   moves.forEach((move) => {
     const group = createElement("span", "chess-move-group");
 
@@ -81,14 +81,11 @@ function renderMoves(moves, container, isMainline = false) {
       );
     }
 
-      const moveButton = createElement("button", "chess-move", move.san);
-      moveButton.type = "button";
-      moveButton.dataset.action = "select-chess-move";
-      moveButton.dataset.ply = move.ply;
+    const moveButton = createElement("button", "chess-move", move.san);
 
-      if (isMainline) {
-        moveButton.dataset.action = "select-chess-move";
-      }
+    moveButton.type = "button";
+    moveButton.dataset.action = "select-chess-move";
+    moveButton.dataset.moveId = move._daylightId;
 
     group.append(moveButton);
 

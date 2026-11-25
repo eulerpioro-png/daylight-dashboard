@@ -24,17 +24,42 @@ import { parsePgnText } from "./integrations/pgn.js";
 import { Chessboard } from "../lib/cm-chessboard/src/Chessboard.js";
 import { renderChessNotation } from "./chess/notation.js";
 
+const START_FEN =
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 let activePgnGames = [];
 let activeLichessToken = "";
 let activeChesscomUsername = "";
 let activeChessboard = null;
 let currentPgnGameIndex = 0;
 let currentPlyIndex = -1;
+let activePgnMoveMap = new Map();
+let activePgnLine = [];
+let activePgnLineStartFen = START_FEN;
 
-const START_FEN =
-  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const pendingLichessSync = new Map();
 const STUDY_GAME_LIMIT = 63;
+
+function registerPgnLine(moves, startFen) {
+  moves.forEach((move, index) => {
+    const moveId = String(activePgnMoveMap.size);
+
+    move._daylightId = moveId;
+
+    activePgnMoveMap.set(moveId, {
+      move,
+      line: moves,
+      index,
+      startFen
+    });
+
+    // Register variations branching from this move
+    (move.variations || []).forEach((variation) => {
+      const variationStartFen = move.previous?.fen || startFen;
+      registerPgnLine(variation, variationStartFen);
+    });
+  });
+}
 
 function normalizeGameUrl(value) {
   if (!value) return "";
@@ -133,7 +158,7 @@ function handleViewClick(e) {
 
   switch (action) {
     case "select-chess-move":
-      selectChessMove(Number(el.dataset.ply) - 1);
+      selectChessMove(el.dataset.moveId);
       break;
     case "chess-prev":
       navigateChessMove(-1);
@@ -291,6 +316,19 @@ function selectChessGame(index) {
 
   const tags = game.header.tags;
 
+  const initialFen =
+    tags.SetUp === "1" && tags.FEN
+      ? tags.FEN
+      : START_FEN;
+
+  // Reset move registry
+  activePgnMoveMap.clear();
+
+  activePgnLine = game.history.moves;
+  activePgnLineStartFen = initialFen;
+
+  registerPgnLine(game.history.moves, initialFen);
+
   const title = document.createElement("h2");
   title.textContent =
     `${tags.White || "Unknown"} – ${tags.Black || "Unknown"}`;
@@ -319,11 +357,6 @@ function selectChessGame(index) {
 
   notation.append(title, boardContainer, controls, moves);
 
-  const initialFen =
-    tags.SetUp === "1" && tags.FEN
-      ? tags.FEN
-      : START_FEN;
-
   activeChessboard = new Chessboard(boardContainer, {
     position: initialFen,
     assetsUrl: "./lib/cm-chessboard/assets/"
@@ -337,34 +370,28 @@ function selectChessGame(index) {
   });
 }
 
-function selectChessMove(index) {
-  const game = activePgnGames[currentPgnGameIndex];
+function updateChessPosition(index) {
+  if (!activeChessboard) return;
 
-  if (!game || !activeChessboard) return;
-
-  const moves = game.history.moves;
-
-  if (index < -1 || index >= moves.length) return;
+  if (index < -1 || index >= activePgnLine.length) return;
 
   currentPlyIndex = index;
 
-  const tags = game.header.tags;
+  const move = index === -1
+    ? null
+    : activePgnLine[index];
 
-  const initialFen =
-    tags.SetUp === "1" && tags.FEN
-      ? tags.FEN
-      : START_FEN;
-
-  const fen = index === -1
-    ? initialFen
-    : moves[index].fen;
+  const fen = move
+    ? move.fen
+    : activePgnLineStartFen;
 
   activeChessboard.setPosition(fen, true);
 
+  // Highlight selected move
   document.querySelectorAll(".chess-move").forEach((button) => {
     button.classList.toggle(
       "active",
-      Number(button.dataset.ply) === (index === -1 ? 0 : moves[index].ply)
+      move && button.dataset.moveId === move._daylightId
     );
   });
 
@@ -379,115 +406,28 @@ function selectChessMove(index) {
   const counter = document.querySelector(".chess-move-counter");
 
   previousButton.disabled = index === -1;
-  nextButton.disabled = index === moves.length - 1;
+  nextButton.disabled = index === activePgnLine.length - 1;
 
-  counter.textContent = index === -1
-    ? "Starting position"
-    : `Move ${Math.ceil(moves[index].ply / 2)} · ${
-        moves[index].color === "w" ? "White" : "Black"
-      }`;
+  counter.textContent = move
+    ? `Move ${Math.ceil(move.ply / 2)} · ${
+        move.color === "w" ? "White" : "Black"
+      }`
+    : "Line start";
+}
+
+function selectChessMove(moveId) {
+  const entry = activePgnMoveMap.get(moveId);
+
+  if (!entry) return;
+
+  activePgnLine = entry.line;
+  activePgnLineStartFen = entry.startFen;
+
+  updateChessPosition(entry.index);
 }
 
 function navigateChessMove(direction) {
-  selectChessMove(currentPlyIndex + direction);
-}
-
-async function handleLichessStudies(form) {
-  const username = form.querySelector("#lichess-studies-chesscom").value.trim();
-  const tokenInput = form.querySelector("#lichess-studies-token");
-  const button = form.querySelector("#lichess-studies-btn");
-  const status = $("#lichess-studies-status");
-  const list = $("#lichess-studies-list");
-
-  const token = tokenInput.value.trim();
-
-  if (!token) return;
-
-  const originalButtonContent = button.innerHTML;
-
-  button.disabled = true;
-  button.textContent = "Loading...";
-  status.textContent = "Connecting to Lichess...";
-  list.replaceChildren();
-
-  try {
-    const studies = await getStudies(token);
-    activeLichessToken = token;
-    activeChesscomUsername = username;
-    status.textContent = `${studies.length} studies found.`;
-
-    if (!studies.length) {
-      list.textContent = "No studies found.";
-      return;
-    }
-
-    const fragment = document.createDocumentFragment();
-
-    for (const study of studies) {
-    const item = document.createElement("div");
-    item.className = "lichess-study-item";
-    item.id = `lichess-study-${study.id}`;
-
-    const info = document.createElement("div");
-    info.className = "lichess-study-info";
-
-    const name = document.createElement("strong");
-    name.textContent = study.name || "Untitled study";
-
-    const dates = document.createElement("span");
-    dates.className = "muted small";
-
-    const created = new Date(study.createdAt).toLocaleDateString();
-    const updated = new Date(study.updatedAt).toLocaleDateString();
-
-    dates.textContent = `Created: ${created} · Updated: ${updated}`;
-
-    const actions = document.createElement("div");
-    actions.className = "lichess-study-actions";
-
-    const inspectButton = document.createElement("button");
-    inspectButton.className = "btn";
-    inspectButton.type = "button";
-    inspectButton.dataset.action = "inspect-study";
-    inspectButton.dataset.id = study.id;
-    inspectButton.textContent = "Inspect";
-
-    const syncButton = document.createElement("button");
-    syncButton.type = "button";
-    syncButton.className = "btn";
-    syncButton.dataset.action = "sync-study";
-    syncButton.dataset.id = study.id;
-    syncButton.textContent = "Sync";
-
-    const link = document.createElement("a");
-    link.href = study.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Open study";
-
-    info.append(name, dates);
-    actions.append(inspectButton, link, syncButton);
-    item.append(info, actions);
-
-    const details = document.createElement("div");
-    details.id = `lichess-details-${study.id}`;
-    details.className = "lichess-study-details";
-
-    item.append(details);
-    fragment.append(item);
-}
-
-    list.append(fragment);
-
-  } catch (error) {
-    status.textContent = `Error: ${error.message}`;
-    toast(error.message, "error");
-
-  } finally {
-    tokenInput.value = "";
-    button.disabled = false;
-    button.innerHTML = originalButtonContent;
-  }
+  updateChessPosition(currentPlyIndex + direction);
 }
 
 async function handleLichessStudyInspect(studyId, button) {
