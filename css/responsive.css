@@ -103,3 +103,16 @@
   .chess-controls { flex-wrap: wrap; gap: 8px; margin: 12px 0; }
   .chess-controls .btn { flex: 1; justify-content: center; }
 }
+
+@media (max-width: 900px) {
+  .chess-play-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chess-moves-panel {
+    max-height: 350px;
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}

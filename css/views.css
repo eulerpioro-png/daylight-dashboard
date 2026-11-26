@@ -534,6 +534,9 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* =========================================
+   1. Layout Principal y Lista de Partidas
+   ========================================= */
 .chess-layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
@@ -567,28 +570,24 @@
   margin: 0.35rem 0 0;
 }
 
-.chess-notation {
+/* =========================================
+   2. Área de Juego (Tablero y Controles)
+   ========================================= */
+.chess-play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(260px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.chess-board-panel {
   min-width: 0;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
-.chess-notation h2 {
-  margin-top: 0;
-}
-
-.chess-pgn-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
-  line-height: 1.8;
-}
 .chess-board {
   width: 100%;
   max-width: 480px;
-  margin: 20px auto;
+  margin: 0 auto;
 }
 
 .chess-controls {
@@ -603,47 +602,90 @@
   font-size: 0.85rem;
   color: var(--text-muted);
 }
-/* Chess notation */
 
-.chess-pgn-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem;
-  font: inherit;
-  line-height: 2;
+/* =========================================
+   3. Panel de Notación y Movimientos
+   ========================================= */
+.chess-notation {
+  min-width: 0;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.chess-notation h2 {
+  margin-top: 0;
+}
+
+.chess-moves-panel {
+  min-width: 0;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border);
 }
 
 .chess-pgn-text {
   display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font: inherit;
-  line-height: 2;
+  line-height: 1.8;
 }
 
+.chess-move-row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+}
+
+.chess-move-number {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  text-align: right;
+}
+
+.chess-move-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  white-space: nowrap;
+  margin-right: 0.35rem;
+}
+
+.chess-move {
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
 
 .chess-move:hover {
   background: var(--surface-hover);
 }
 
 .chess-move.active {
-  color: var(--accent);
-  background: var(--surface-hover);
+  background: var(--accent);
+  color: white;
   outline: 1px solid var(--accent);
 }
 
-.chess-move-number {
-  color: var(--text-muted);
-  font-size: 0.85em;
-}
-
-.chess-nag {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-.chess-eval {
-  color: var(--text-muted);
-  font-size: 0.8em;
+/* =========================================
+   4. Anotaciones Extra (Comentarios, Variantes, Eval)
+   ========================================= */
+.chess-variation {
+  display: block;
+  margin: 0.4rem 0 0.7rem 1rem;
+  padding: 0.4rem 0.75rem;
+  border-left: 2px solid var(--border);
+  background: var(--surface-hover);
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .chess-comment {
@@ -654,49 +696,18 @@
   padding-left: 0.5rem;
 }
 
-.chess-variation {
-  flex-basis: 100%;
-  margin: 0.35rem 0 0.5rem 1rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 2px solid var(--border);
-  background: var(--surface-hover);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-.chess-variation {
-  display: block;
-  margin: 0.4rem 0 0.7rem 1rem;
-  padding: 0.4rem 0.75rem;
-  border-left: 2px solid var(--border);
-  background: var(--surface-hover);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-.chess-move-group {
-  display: inline;
-  white-space: nowrap;
-  margin-right: 0.35rem;
-}
-
-.chess-eval {
-  display: inline-block;
-  margin-left: 0.1rem;
-  margin-right: 0.5rem;
-  font-size: 0.75em;
+.chess-nag {
   color: var(--text-muted);
-  vertical-align: middle;
+  font-size: 0.8em;
+  font-weight: 600;
 }
 
+.chess-eval,
 .chess-clock {
   display: inline-block;
   margin-left: 0.1rem;
   margin-right: 0.5rem;
   font-size: 0.75em;
   color: var(--text-muted);
-}
-
-.chess-move.active {
-  background: var(--accent);
-  color: white;
-  border-radius: 4px;
+  vertical-align: middle;
 }

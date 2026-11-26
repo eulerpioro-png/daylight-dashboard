@@ -60,29 +60,30 @@ function renderVariation(moves) {
 }
 
 function renderMoves(moves, container) {
-  moves.forEach((move) => {
-    const group = createElement("span", "chess-move-group");
+  let currentRow = null;
+  let currentMoveNumber = null;
 
-    if (move.color === "w") {
-      group.append(
-        createElement(
-          "span",
-          "chess-move-number",
-          `${getMoveNumber(move)}. `
-        )
+  moves.forEach((move) => {
+    const moveNumber = getMoveNumber(move);
+
+    if (move.color === "w" || !currentRow || currentMoveNumber !== moveNumber) {
+      currentRow = createElement("div", "chess-move-row");
+      currentMoveNumber = moveNumber;
+
+      const number = move.color === "w"
+        ? `${moveNumber}.`
+        : `${moveNumber}...`;
+
+      currentRow.append(
+        createElement("span", "chess-move-number", number)
       );
-    } else if (move.ply === 2 || moves[0] === move) {
-      group.append(
-        createElement(
-          "span",
-          "chess-move-number",
-          `${getMoveNumber(move)}... `
-        )
-      );
+
+      container.append(currentRow);
     }
 
-    const moveButton = createElement("button", "chess-move", move.san);
+    const group = createElement("span", "chess-move-group");
 
+    const moveButton = createElement("button", "chess-move", move.san);
     moveButton.type = "button";
     moveButton.dataset.action = "select-chess-move";
     moveButton.dataset.moveId = move._daylightId;
@@ -91,15 +92,11 @@ function renderMoves(moves, container) {
 
     (move.nags || []).forEach((nag) => {
       group.append(
-        createElement(
-          "span",
-          "chess-nag",
-          NAG_SYMBOLS[nag] || `$${nag}`
-        )
+        createElement("span", "chess-nag", NAG_SYMBOLS[nag] || `$${nag}`)
       );
     });
 
-    container.append(group);
+    currentRow.append(group);
 
     appendComments(container, move.startingComments);
     appendComments(container, move.comments);

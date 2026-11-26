@@ -1,6 +1,3 @@
-/* ============================================================
-   DESIGN TOKENS
-   ============================================================ */
 :root {
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius-lg: 18px;
@@ -12,6 +9,11 @@
   --accent-soft: rgba(var(--accent-rgb), .14);
   --accent-soft-2: rgba(var(--accent-rgb), .24);
   --t: 180ms cubic-bezier(.4,0,.2,1);
+
+  /* Alias para compatibilidad con el módulo de ajedrez */
+  --surface-hover: var(--surface-2);
+  --text-muted: var(--muted);
+  --warning: var(--warn);
 }
 
 html[data-theme="dark"] {

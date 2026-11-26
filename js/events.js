@@ -355,7 +355,20 @@ function selectChessGame(index) {
 
   renderChessNotation(game, moves);
 
-  notation.append(title, boardContainer, controls, moves);
+  const playArea = document.createElement("div");
+  playArea.className = "chess-play-area";
+
+  const boardPanel = document.createElement("div");
+  boardPanel.className = "chess-board-panel";
+
+  const movesPanel = document.createElement("div");
+  movesPanel.className = "chess-moves-panel";
+
+  boardPanel.append(boardContainer, controls);
+  movesPanel.append(moves);
+
+  playArea.append(boardPanel, movesPanel);
+  notation.append(title, playArea);
 
   activeChessboard = new Chessboard(boardContainer, {
     position: initialFen,
