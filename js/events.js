@@ -23,6 +23,10 @@ import {
 import { parsePgnText } from "./integrations/pgn.js";
 import { Chessboard } from "../lib/cm-chessboard/src/Chessboard.js";
 import { renderChessNotation } from "./chess/notation.js";
+import {
+  saveGame,
+  getAllGames
+} from "./chess/database.js";
 
 const START_FEN =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -39,6 +43,94 @@ let activePgnLineStartFen = START_FEN;
 
 const pendingLichessSync = new Map();
 const STUDY_GAME_LIMIT = 63;
+
+window.addEventListener(
+  "daylight:chess-view-rendered",
+  loadChessLibrary
+);
+
+function renderChessGames(games) {
+  const viewer = document.getElementById("chess-viewer");
+  const status = document.getElementById("chess-file-status");
+
+  if (!viewer || !status) return;
+
+  activePgnGames = games;
+  viewer.replaceChildren();
+
+  if (!games.length) {
+    status.textContent = "No games in your library.";
+    return;
+  }
+
+  status.textContent = `${games.length} games in library.`;
+
+  const layout = document.createElement("div");
+  layout.className = "chess-layout";
+
+  const list = document.createElement("div");
+  list.className = "chess-game-list";
+
+  const notation = document.createElement("div");
+  notation.className = "chess-notation";
+
+  games.forEach((game, index) => {
+    const tags = game.header.tags;
+    const item = document.createElement("button");
+
+    item.type = "button";
+    item.className = "chess-game-item";
+    item.dataset.action = "select-chess-game";
+    item.dataset.index = index;
+
+    const title = document.createElement("strong");
+    title.textContent =
+      `${tags.White || "Unknown"} – ${tags.Black || "Unknown"}`;
+
+    const metadata = document.createElement("p");
+    metadata.className = "muted small";
+
+    metadata.textContent =
+      `${tags.Date || "Unknown date"} · ` +
+      `${tags.Event || "Unknown event"} · ` +
+      `${tags.Result || "*"}`;
+
+    item.append(title, metadata);
+    list.append(item);
+  });
+
+  layout.append(list, notation);
+  viewer.append(layout);
+
+  selectChessGame(0);
+}
+
+function createPgnId(pgn) {
+  let hash = 2166136261;
+
+  for (let i = 0; i < pgn.length; i++) {
+    hash ^= pgn.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return (hash >>> 0).toString(16);
+}
+
+function serializePgnGame(game) {
+  const tags = game.header.tags;
+
+  const headers = Object.entries(tags).map(([key, value]) => {
+    const escapedValue = String(value)
+      .replace(/\\/g, "\\\\")
+      .replace(/"/g, '\\"');
+
+    return `[${key} "${escapedValue}"]`;
+  });
+
+  const moves = game.render(false, true, true);
+
+  return `${headers.join("\n")}\n\n${moves}`;
+}
 
 function registerPgnLine(moves, startFen) {
   moves.forEach((move, index) => {
@@ -228,74 +320,78 @@ function handleViewClick(e) {
   }
 }
 
+async function loadChessLibrary() {
+  const status = document.getElementById("chess-file-status");
+
+  if (!status) return;
+
+  status.textContent = "Loading chess library...";
+
+  try {
+    const records = await getAllGames();
+
+    const games = records
+      .map((record) => parsePgnText(record.pgn)[0])
+      .filter(Boolean);
+
+    renderChessGames(games);
+
+  } catch (error) {
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+  }
+}
+
 async function handleChessFileChange(input) {
   const file = input.files?.[0];
   const status = document.getElementById("chess-file-status");
-  const viewer = document.getElementById("chess-viewer");
 
   if (!file) return;
 
   status.textContent = "Reading PGN file...";
-  viewer.replaceChildren();
   activePgnGames = [];
 
   try {
     const text = await file.text();
     const games = parsePgnText(text);
 
+    status.textContent = "Saving games to library...";
+
+    const records = await Promise.all(
+      games.map(async (game) => {
+        const tags = game.header.tags;
+        const pgn = serializePgnGame(game);
+
+        const date = tags.Date || "";
+        const playedAt = /^\d{4}\.\d{2}\.\d{2}$/.test(date)
+          ? date.replace(/\./g, "-")
+          : "";
+
+        return saveGame({
+          source: "manual",
+          sourceId: createPgnId(pgn),
+          pgn,
+          playedAt,
+          white: tags.White || "",
+          black: tags.Black || "",
+          result: tags.Result || "",
+          timeControl: tags.TimeControl || ""
+        });
+      })
+    );
+
     activePgnGames = games;
 
     status.textContent =
-      `${file.name} · ${games.length} games loaded.`;
-
-    const layout = document.createElement("div");
-    layout.className = "chess-layout";
-
-    const list = document.createElement("div");
-    list.className = "chess-game-list";
-
-    const notation = document.createElement("div");
-    notation.className = "chess-notation";
-
-    games.forEach((game, index) => {
-      const tags = game.header.tags;
-      const item = document.createElement("button");
-
-      item.type = "button";
-      item.className = "chess-game-item";
-      item.dataset.action = "select-chess-game";
-      item.dataset.index = index;
-
-      const title = document.createElement("strong");
-      title.textContent =
-        `${tags.White || "Unknown"} – ${tags.Black || "Unknown"}`;
-
-      const metadata = document.createElement("p");
-      metadata.className = "muted small";
-
-      metadata.textContent =
-        `${tags.Date || "Unknown date"} · ` +
-        `${tags.Event || "Unknown event"} · ` +
-        `${tags.Result || "*"}`;
-
-      item.append(title, metadata);
-      list.append(item);
-    });
-
-    layout.append(list, notation);
-    viewer.append(layout);
-
-    if (games.length > 0) {
-      selectChessGame(0);
-    }
-
+      `${file.name} · ${records.length} games saved to library.`;
+    await loadChessLibrary();
   } catch (error) {
     activePgnGames = [];
     status.textContent = `Error: ${error.message}`;
-    viewer.replaceChildren();
     toast(error.message, "error");
   }
 }
+
 
 function selectChessGame(index) {
   const game = activePgnGames[index];

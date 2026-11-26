@@ -48,6 +48,12 @@ export function renderView(animate) {
   if (title) title.textContent = ROUTE_TITLES[ui.route];
 
   if (ui.route === "focus") updateTimerUI();
+  
+  if (ui.route === "chess") {
+    window.dispatchEvent(
+      new Event("daylight:chess-view-rendered")
+    );
+  }
 }
 
 export function updateNavActive() {
