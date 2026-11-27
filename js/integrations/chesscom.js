@@ -51,7 +51,7 @@ export async function getRecentGames(username, limit = 10) {
     if (games.length >= count) break;
   }
 
-  games.sort((a, b) => getGameTimestamp(a) - getGameTimestamp(b));
+  games.sort((a, b) => getGameTimestamp(b) - getGameTimestamp(a));
 
   const selected = games.slice(0, count);
 

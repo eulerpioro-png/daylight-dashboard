@@ -32,6 +32,8 @@ import {
 const START_FEN =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
+
+let activeLichessStudies = [];
 let activePgnGames = [];
 let activeLichessToken = "";
 let activeChesscomUsername = "";
@@ -41,6 +43,7 @@ let currentPlyIndex = -1;
 let activePgnMoveMap = new Map();
 let activePgnLine = [];
 let activePgnLineStartFen = START_FEN;
+let activeChesscomGames = []; 
 
 const pendingLichessSync = new Map();
 const STUDY_GAME_LIMIT = 63;
@@ -269,6 +272,22 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+    case "close-study-details": {
+      const details = $(`#lichess-details-${el.dataset.studyId}`);
+      if (details) details.replaceChildren();
+      break;
+    }
+    case "download-chesscom-pgn":
+      downloadChesscomPgn();
+      break;
+
+    case "import-chesscom-pgn":
+      importChesscomGames(el);
+      break;
+
+    case "reset-chesscom-preview":
+      resetChesscomPreview();
+      break;
     case "delete-chess-game":
       deleteChessGame(el.dataset.gameId);
       break;
@@ -291,7 +310,7 @@ function handleViewClick(e) {
       handleLichessStudySync(id, el);
       break;
     case "inspect-study":
-      handleLichessStudyInspect(id, el);
+      handleLichessStudyInspect(el.dataset.studyId, el);
       break;
     case "change-habit-month":
     changeHabitMonth(Number(el.dataset.offset));
@@ -370,6 +389,173 @@ async function loadChessLibrary() {
   } catch (error) {
     status.textContent = `Error: ${error.message}`;
     toast(error.message, "error");
+  }
+}
+
+async function handleLichessCreateStudy(form) {
+  const nameInput = form.querySelector("#lichess-new-study-name");
+  const button = form.querySelector('button[type="submit"]');
+  const status = $("#lichess-create-status");
+
+  if (!activeLichessToken) {
+    toast("Connect to Lichess first.", "error");
+    return;
+  }
+
+  const name = nameInput.value.trim();
+  if (!name) return;
+
+  const originalButtonText = button.innerHTML;
+
+  button.disabled = true;
+  button.textContent = "Creating...";
+  status.textContent = "Creating Lichess study...";
+
+  try {
+    await createStudy(activeLichessToken, name);
+
+    activeLichessStudies = await getStudies(activeLichessToken);
+
+    renderLichessStudies(activeLichessStudies);
+
+    nameInput.value = "";
+    status.textContent = "Study created successfully.";
+
+    toast("Study created successfully.", "success");
+
+  } catch (error) {
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.innerHTML = originalButtonText;
+  }
+}
+
+function renderChesscomPreview(games) {
+  const preview = $("#chesscom-preview");
+  const list = $("#chesscom-preview-list");
+  const count = $("#chesscom-preview-count");
+
+  list.replaceChildren();
+
+  count.textContent = `${games.length} games`;
+
+  const fragment = document.createDocumentFragment();
+
+  games.forEach((game, index) => {
+    const info = getGameInfo(game);
+
+    const item = document.createElement("div");
+    item.className = "chesscom-preview-game";
+
+    const players = document.createElement("div");
+    players.className = "chesscom-preview-players";
+
+    const names = document.createElement("strong");
+    names.textContent = `${info.white} vs ${info.black}`;
+
+    const metadata = document.createElement("div");
+    metadata.className = "muted small";
+
+    const date = Number.isNaN(info.date.getTime())
+      ? "Unknown date"
+      : info.date.toLocaleString();
+
+    metadata.textContent =
+      `${date} · ${info.timeClass} · ${info.result}`;
+
+    players.append(names, metadata);
+
+    const actions = document.createElement("div");
+
+    const number = document.createElement("span");
+    number.className = "muted small";
+    number.textContent = `#${index + 1}`;
+
+    actions.append(number);
+
+    if (info.url) {
+      const link = document.createElement("a");
+      link.href = info.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Open game";
+      actions.append(link);
+    }
+
+    item.append(players, actions);
+    fragment.append(item);
+  });
+
+  list.append(fragment);
+  preview.hidden = false;
+}
+
+async function handleChesscomFetch(form) {
+  const usernameInput = form.querySelector("#chesscom-player");
+  const limitInput = form.querySelector("#chesscom-game-limit");
+  const button = form.querySelector("#chesscom-fetch-btn");
+  const status = $("#chesscom-fetch-status");
+
+  const username = usernameInput.value.trim();
+  const limit = Number(limitInput.value);
+
+  if (!username) return;
+
+  if (!Number.isInteger(limit) || limit < 1 || limit > 64) {
+    status.textContent = "Enter a number between 1 and 64.";
+    return;
+  }
+
+  const originalContent = button.innerHTML;
+
+  button.disabled = true;
+  button.textContent = "Fetching...";
+  status.textContent = "Fetching recent Chess.com games...";
+
+  try {
+    const games = await getRecentGames(username, limit);
+
+    activeChesscomGames = games;
+
+    renderChesscomPreview(games);
+
+    status.textContent =
+      `${games.length} games fetched from ${username}.`;
+
+    $("#chesscom-export-status").textContent = "";
+
+  } catch (error) {
+    activeChesscomGames = [];
+    $("#chesscom-preview").hidden = true;
+
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.innerHTML = originalContent;
+  }
+}
+
+function renderLichessStudyOptions() {
+  const select = $("#lichess-target-study");
+  if (!select) return;
+
+  select.replaceChildren();
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select a Lichess study";
+  select.append(placeholder);
+
+  for (const study of activeLichessStudies) {
+    const option = document.createElement("option");
+    option.value = study.id;
+    option.textContent = study.name || "Untitled study";
+    select.append(option);
   }
 }
 
@@ -583,6 +769,210 @@ function navigateChessMove(direction) {
   updateChessPosition(currentPlyIndex + direction);
 }
 
+function renderLichessStudies(studies) {
+  const list = $("#lichess-studies-list");
+  list.replaceChildren();
+
+  if (!studies.length) {
+    list.textContent = "No studies found.";
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  for (const study of studies) {
+    const item = document.createElement("div");
+    item.className = "lichess-study-item";
+
+    const info = document.createElement("div");
+    info.className = "lichess-study-info";
+
+    const name = document.createElement("strong");
+    name.textContent = study.name || "Untitled study";
+
+    const dates = document.createElement("span");
+    dates.className = "muted small";
+
+    const created = new Date(study.createdAt).toLocaleDateString();
+    const updated = new Date(study.updatedAt).toLocaleDateString();
+
+    dates.textContent = `Created: ${created} · Updated: ${updated}`;
+
+    info.append(name, dates);
+
+    const actions = document.createElement("div");
+    actions.className = "lichess-study-actions";
+
+    const details = document.createElement("div");
+    details.className = "lichess-study-details";
+    details.id = `lichess-details-${study.id}`;
+
+    const inspectButton = document.createElement("button");
+    inspectButton.type = "button";
+    inspectButton.className = "button button-secondary";
+    inspectButton.dataset.action = "inspect-study";
+    inspectButton.dataset.studyId = study.id;
+    inspectButton.textContent = "Inspect";
+
+    const link = document.createElement("a");
+    link.href = study.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open study";
+
+    actions.append(inspectButton, link);
+    item.append(info, actions, details);
+    fragment.append(item);
+  }
+
+  list.append(fragment);
+  renderLichessStudyOptions();
+}
+
+async function handleLichessConnect(form) {
+  const tokenInput = form.querySelector("#lichess-api-token");
+  const button = form.querySelector('button[type="submit"]');
+  const status = $("#lichess-status");
+  const list = $("#lichess-studies-list");
+
+  const token = tokenInput.value.trim();
+
+  if (!token) return;
+
+  const originalButtonContent = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Connecting...";
+  status.textContent = "Connecting to Lichess...";
+  list.replaceChildren();
+
+  try {
+    const studies = await getStudies(token);
+
+    activeLichessToken = token;
+    activeLichessStudies = studies;
+
+    status.textContent = `${studies.length} studies found.`;
+
+    renderLichessStudies(studies);
+
+  } catch (error) {
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = originalButtonContent;
+  }
+}
+
+function downloadChesscomPgn() {
+  if (!activeChesscomGames.length) {
+    toast("Fetch games first.", "error");
+    return;
+  }
+
+  try {
+    const pgn = buildPgn(activeChesscomGames);
+    const blob = new Blob([pgn], {
+      type: "application/x-chess-pgn;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    const username = $("#chesscom-player").value.trim();
+    const date = new Date().toISOString().slice(0, 10);
+
+    link.href = url;
+    link.download = `${username}-${activeChesscomGames.length}-games-${date}.pgn`;
+
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+
+    $("#chesscom-export-status").textContent =
+      `${activeChesscomGames.length} games exported.`;
+
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+
+async function importChesscomGames(button) {
+  const status = $("#chesscom-export-status");
+  const select = $("#lichess-target-study");
+  const studyId = select.value;
+
+  if (!activeChesscomGames.length) {
+    toast("Fetch games first.", "error");
+    return;
+  }
+
+  if (!activeLichessToken) {
+    toast("Connect to Lichess first.", "error");
+    return;
+  }
+
+  if (!studyId) {
+    toast("Select a destination study.", "error");
+    return;
+  }
+
+  const originalContent = button.innerHTML;
+
+  button.disabled = true;
+  button.textContent = "Importing...";
+  status.textContent = "Checking destination study...";
+
+  try {
+    const existingGames = await getStudyGames(
+      activeLichessToken,
+      studyId
+    );
+
+    const total = existingGames.length + activeChesscomGames.length;
+
+    if (total > 64) {
+      throw new Error(
+        `The study has ${existingGames.length} chapters. ` +
+        `Only ${64 - existingGames.length} additional games fit.`
+      );
+    }
+
+    const pgn = buildPgn(activeChesscomGames);
+
+    status.textContent = "Importing games into Lichess...";
+
+    await importPgn(activeLichessToken, studyId, pgn);
+
+    status.textContent =
+      `${activeChesscomGames.length} games imported successfully.`;
+
+    toast("Games imported successfully.", "success");
+
+  } catch (error) {
+    status.textContent = `Error: ${error.message}`;
+    toast(error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.innerHTML = originalContent;
+  }
+}
+
+function resetChesscomPreview() {
+  activeChesscomGames = [];
+
+  $("#chesscom-preview").hidden = true;
+  $("#chesscom-preview-list").replaceChildren();
+  $("#chesscom-preview-count").textContent = "";
+  $("#chesscom-fetch-status").textContent = "";
+  $("#chesscom-export-status").textContent = "";
+}
+
 async function handleLichessStudyInspect(studyId, button) {
   const details = $(`#lichess-details-${studyId}`);
 
@@ -597,41 +987,71 @@ async function handleLichessStudyInspect(studyId, button) {
 
   try {
     const games = await getStudyGames(activeLichessToken, studyId);
-    const latest = getLatestStudyGame(games);
 
     details.replaceChildren();
 
-    const count = document.createElement("p");
-    count.textContent = `${games.length} chapters`;
-    details.append(count);
+    const header = document.createElement("div");
+    header.className = "lichess-details-header";
 
-    if (!latest) {
+    const count = document.createElement("p");
+    count.className = "small";
+    count.textContent = `${games.length} chapters`;
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn btn-secondary";
+    closeButton.textContent = "Close";
+    closeButton.dataset.action = "close-study-details";
+    closeButton.dataset.studyId = studyId;
+
+    header.append(count, closeButton);
+    details.append(header);
+
+    if (!games.length) {
       const message = document.createElement("p");
       message.className = "muted small";
-      message.textContent = "No dated games found in this study.";
+      message.textContent = "This study has no chapters.";
       details.append(message);
       return;
     }
 
-    const latestLabel = document.createElement("p");
-    latestLabel.className = "small";
-    latestLabel.textContent = `Latest game: ${latest.date}`;
+    const list = document.createElement("div");
+    list.className = "lichess-chapter-list";
 
-    const players = document.createElement("p");
-    players.className = "muted small";
-    players.textContent =
-      `${latest.white} vs ${latest.black} · ${latest.result}`;
+    games.forEach((game, index) => {
+      const item = document.createElement("div");
+      item.className = "lichess-chapter-item";
 
-    details.append(latestLabel, players);
+      const heading = document.createElement("strong");
+      heading.textContent = `Chapter ${index + 1}`;
 
-    if (latest.site) {
-      const sourceLink = document.createElement("a");
-      sourceLink.href = latest.site;
-      sourceLink.target = "_blank";
-      sourceLink.rel = "noopener noreferrer";
-      sourceLink.textContent = "Original Chess.com game";
-      details.append(sourceLink);
-    }
+      const players = document.createElement("p");
+      players.className = "small";
+      players.textContent =
+        `${game.white} vs ${game.black}`;
+
+      const metadata = document.createElement("span");
+      metadata.className = "muted small";
+      metadata.textContent =
+        [game.date, game.result, game.event]
+          .filter(Boolean)
+          .join(" · ");
+
+      item.append(heading, players, metadata);
+
+      if (game.site) {
+        const link = document.createElement("a");
+        link.href = game.site;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open source game";
+        item.append(link);
+      }
+
+      list.append(item);
+    });
+
+    details.append(list);
 
   } catch (error) {
     details.textContent = `Error: ${error.message}`;
@@ -802,15 +1222,21 @@ async function handleLichessImport(form) {
 
 function handleViewSubmit(e) {
   const form = e.target;
-  if (form.id === "lichess-studies-form") {
-  e.preventDefault();
-  handleLichessStudies(form);
-  return;
+  if (form.id === "lichess-connect-form") {
+    e.preventDefault();
+    handleLichessConnect(form);
+    return;
   }
-  if (form.id === "lichess-import-form") {
-  e.preventDefault();
-  handleLichessImport(form);
-  return;
+
+  if (form.id === "lichess-create-study-form") {
+    e.preventDefault();
+    handleLichessCreateStudy(form);
+    return;
+  }
+  if (form.id === "chesscom-fetch-form") {
+    e.preventDefault();
+    handleChesscomFetch(form);
+    return;
   }
 
   if (form.id === "task-form") {

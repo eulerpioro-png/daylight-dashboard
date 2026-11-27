@@ -1,12 +1,16 @@
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+
+/* 1. Pantallas medianas / Laptops pequeñas (<= 1080px) */
 @media (max-width: 1080px) {
   .focus-wrap { grid-template-columns: 1fr; }
   .task-form { grid-template-columns: minmax(0, 1fr) 120px 150px auto; }
 }
 
+/* 2. Tablets en horizontal / Vertical grande (<= 900px) */
 @media (max-width: 900px) {
+  /* Estructura general y navegación móvil */
   .app { grid-template-columns: 1fr; }
   .sidebar { display: none; }
   .mobile-nav {
@@ -43,6 +47,8 @@
   }
   .mnav-item svg { width: 19px; height: 19px; }
   .mnav-item.active { background: var(--accent-soft); color: var(--accent); }
+
+  /* Topbar, vistas y Hero */
   .topbar { padding: 12px 18px; }
   .topbar-brand { display: block; }
   .topbar-title { display: none; }
@@ -51,49 +57,47 @@
   .hero-clock { font-size: 38px; }
   .hero-date { font-size: 22px; }
   .toast-root { bottom: 92px; }
+
+  /* Área de juego de ajedrez */
+  .chess-play-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chess-moves-panel {
+    max-height: 350px;
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
 }
 
+/* 3. Tablets pequeñas (<= 800px) */
+@media (max-width: 800px) {
+  #lichess-view .lichess-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 4. Móviles grandes (<= 640px) */
 @media (max-width: 640px) {
+  /* Formularios y grillas generales */
   .task-form { grid-template-columns: 1fr 1fr; gap: 9px; }
   .task-form .input:first-child { grid-column: 1 / -1; }
   .task-form .btn { grid-column: 1 / -1; justify-content: center; }
   .habit-form { grid-template-columns: 1fr; gap: 12px; }
   .habit-form .btn { justify-content: center; }
   .swatches { flex-wrap: wrap; }
-  .form-row { grid-template-columns: 1fr; }
-  .grid-2 { grid-template-columns: 1fr; }
-  .widget-grid { grid-template-columns: 1fr; }
-  .stats-grid { grid-template-columns: 1fr; }
+  .form-row,
+  .grid-2,
+  .widget-grid,
+  .stats-grid,
   .settings-grid { grid-template-columns: 1fr; }
   .page-head h1 { font-size: 21px; }
   .clock-date { display: none; }
   .task-actions { opacity: 1; }
   .toolbar { flex-direction: column; align-items: stretch; }
   .toolbar .select { width: 100%; }
-}
 
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-@media (max-width: 600px) {
-  .lichess-study-item {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-@media (max-width: 600px) {
-  .lichess-study-actions {
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 640px) {
+  /* Vista de partidas de ajedrez */
   .chess-layout { grid-template-columns: 1fr; gap: 0.75rem; }
   .chess-game-list { max-height: 220px; overflow-y: auto; }
   .chess-game-item { padding: 0.75rem; }
@@ -104,15 +108,50 @@
   .chess-controls .btn { flex: 1; justify-content: center; }
 }
 
-@media (max-width: 900px) {
-  .chess-play-area {
-    grid-template-columns: minmax(0, 1fr);
+/* 5. Móviles estándar (<= 600px) */
+@media (max-width: 600px) {
+  /* Estudios de Lichess */
+  .lichess-study-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lichess-study-info {
+    flex-basis: auto;
+    width: 100%;
+  }
+  .lichess-study-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+  .lichess-chapter-list {
+    grid-template-columns: 1fr;
+  }
+  .lichess-study-details {
+    max-height: 260px;
   }
 
-  .chess-moves-panel {
-    max-height: 350px;
-    padding: 1rem 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--border);
+  /* Previsualizador y acciones de transferencia (Chess.com -> Lichess) */
+  .chesscom-preview-game {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .lichess-transfer-actions {
+    flex-direction: column;
+  }
+  .lichess-transfer-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* 6. Preferencias de accesibilidad */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
   }
 }

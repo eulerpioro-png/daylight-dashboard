@@ -761,3 +761,247 @@
   color: var(--danger);
   background: var(--surface-hover);
 }
+/* =========================================
+   1. Layout principal de la vista Lichess
+   ========================================= */
+#lichess-view .lichess-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+#lichess-view .lichess-controls,
+#lichess-view .lichess-results {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* =========================================
+   2. Formularios y estados (Columna izquierda)
+   ========================================= */
+#lichess-connect-form,
+#lichess-create-study-form,
+#chesscom-fetch-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+#lichess-connect-form .field,
+#lichess-create-study-form .field,
+#chesscom-fetch-form .field {
+  min-width: 0;
+  margin: 0;
+}
+
+#lichess-connect-form .input,
+#lichess-create-study-form .input,
+#chesscom-fetch-form .input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#lichess-connect-form button,
+#lichess-create-study-form button,
+#chesscom-fetch-form button {
+  width: 100%;
+  justify-content: center;
+}
+
+#lichess-status,
+#lichess-create-status,
+#chesscom-fetch-status,
+#chesscom-export-status {
+  margin-top: 10px;
+}
+
+/* =========================================
+   3. Lista de estudios y detalles
+   ========================================= */
+#lichess-studies-list {
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.lichess-study-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lichess-study-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.lichess-study-info strong,
+.lichess-study-info span {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.lichess-study-item a {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+.lichess-study-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Detalles expandibles del estudio */
+.lichess-study-details {
+  flex-basis: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.lichess-study-details p {
+  margin: 4px 0;
+}
+
+.lichess-study-details a {
+  display: inline-block;
+  margin-top: 6px;
+}
+
+.lichess-details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.lichess-details-header p {
+  margin: 0;
+}
+
+.lichess-details-header button {
+  flex-shrink: 0;
+}
+
+/* Lista de capítulos */
+.lichess-chapter-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lichess-chapter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.lichess-chapter-item p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.lichess-chapter-item a {
+  font-size: 0.8rem;
+  width: fit-content;
+}
+
+/* =========================================
+   4. Vista previa de partidas (Chess.com) y Acordeón
+   ========================================= */
+#chesscom-preview {
+  margin-top: 14px;
+}
+
+#chesscom-preview-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 18px;
+  min-width: 0;
+}
+
+.chesscom-preview-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.chesscom-preview-players {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lichess-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Acordeón de resultados */
+.lichess-accordion-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lichess-accordion-header::-webkit-details-marker {
+  display: none;
+}
+
+.lichess-accordion-header h2 {
+  margin: 0;
+}
+
+.lichess-accordion-header > svg {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+#chesscom-results-details[open] .lichess-accordion-header > svg {
+  transform: rotate(180deg);
+}
+
+.lichess-accordion-content {
+  padding-top: 16px;
+}
+
+#chesscom-results-details[open] .lichess-accordion-content {
+  max-height: 480px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 8px;
+}
