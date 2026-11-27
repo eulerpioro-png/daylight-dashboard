@@ -18,7 +18,13 @@ const ICON_PATHS = {
   upload: '<path d="M12 21V9"/><path d="M7 13l5-5 5 5"/><path d="M5 3h14"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.9 19.1l1.4-1.4"/><path d="M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-  flame: '<path d="M12 22c4 0 6.5-2.6 6.5-6 0-4.5-4-6.5-4-10.5-2 1-3 3-3 4.5-1-.5-1.5-1.5-1.5-3C7.5 9 5.5 11.5 5.5 15.5c0 3.8 2.5 6.5 6.5 6.5z"/>'
+  flame: '<path d="M12 22c4 0 6.5-2.6 6.5-6 0-4.5-4-6.5-4-10.5-2 1-3 3-3 4.5-1-.5-1.5-1.5-1.5-3C7.5 9 5.5 11.5 5.5 15.5c0 3.8 2.5 6.5 6.5 6.5z"/>',
+  chess: '<path d="M6 21h14"/><path d="M8 21v-3.5c0-2 1-3.5 3-4.5l2-1.2-1.5-2.3 1.2-1.5 2.8 1.5 2-1.5-1-3-3-2-2 1-1 3-2 2-1 3-2 2v5"/>',
+  lichess: '<path d="M5 21h14"/><path d="M7 21V8l5-5 5 5v13"/><path d="M7 8h10"/><path d="M10 12v2"/><path d="M14 12v2"/>',
+  "book-open": '<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-3a4 4 0 0 0-4 2 4 4 0 0 0-4-2H5a2 2 0 0 1-2-2z"/>',
+  "refresh-cw": '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12"/><path d="M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
+  "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+  "file-down": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/>'
 };
 const FILLED_ICONS = { play: true, pause: true, flame: true };
 

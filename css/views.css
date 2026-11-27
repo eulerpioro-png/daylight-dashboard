@@ -1005,3 +1005,14 @@
   scrollbar-gutter: stable;
   padding-right: 8px;
 }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title > svg {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}

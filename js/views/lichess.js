@@ -7,9 +7,12 @@ export function viewLichess() {
   return `
     <div id="lichess-view">
       <div class="page-head">
-        <div>
-          <h1>Lichess</h1>
-          <p class="muted small">Study library and game import</p>
+        <div class="page-title">
+          ${icon("lichess")}
+          <div>
+            <h1>Lichess</h1>
+            <p class="muted small">Study library and game import</p>
+          </div>
         </div>
       </div>
 
@@ -21,7 +24,6 @@ export function viewLichess() {
           <section class="card">
             <div class="widget-head">
               <h2>Lichess connection</h2>
-              ${icon("library")}
             </div>
 
             <p class="muted small">
