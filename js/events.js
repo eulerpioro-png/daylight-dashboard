@@ -25,7 +25,8 @@ import { Chessboard } from "../lib/cm-chessboard/src/Chessboard.js";
 import { renderChessNotation } from "./chess/notation.js";
 import {
   saveGame,
-  getAllGames
+  getAllGames,
+  deleteGame
 } from "./chess/database.js";
 
 const START_FEN =
@@ -49,6 +50,7 @@ window.addEventListener(
   loadChessLibrary
 );
 
+
 function renderChessGames(games) {
   const viewer = document.getElementById("chess-viewer");
   const status = document.getElementById("chess-file-status");
@@ -58,12 +60,16 @@ function renderChessGames(games) {
   activePgnGames = games;
   viewer.replaceChildren();
 
+  status.textContent = `${games.length} games in library.`;
+
   if (!games.length) {
-    status.textContent = "No games in your library.";
+    const empty = document.createElement("p");
+    empty.className = "muted small";
+    empty.textContent = "Your library is empty. Import a PGN file to get started.";
+
+    viewer.append(empty);
     return;
   }
-
-  status.textContent = `${games.length} games in library.`;
 
   const layout = document.createElement("div");
   layout.className = "chess-layout";
@@ -76,8 +82,11 @@ function renderChessGames(games) {
 
   games.forEach((game, index) => {
     const tags = game.header.tags;
-    const item = document.createElement("button");
 
+    const entry = document.createElement("div");
+    entry.className = "chess-game-entry";
+
+    const item = document.createElement("button");
     item.type = "button";
     item.className = "chess-game-item";
     item.dataset.action = "select-chess-game";
@@ -96,7 +105,18 @@ function renderChessGames(games) {
       `${tags.Result || "*"}`;
 
     item.append(title, metadata);
-    list.append(item);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "chess-game-delete";
+    remove.dataset.action = "delete-chess-game";
+    remove.dataset.gameId = game._daylightRecordId;
+    remove.title = "Delete game";
+    remove.setAttribute("aria-label", "Delete game");
+    remove.textContent = "×";
+
+    entry.append(item, remove);
+    list.append(entry);
   });
 
   layout.append(list, notation);
@@ -249,6 +269,9 @@ function handleViewClick(e) {
   const { action, id } = el.dataset;
 
   switch (action) {
+    case "delete-chess-game":
+      deleteChessGame(el.dataset.gameId);
+      break;
     case "select-chess-move":
       selectChessMove(el.dataset.moveId);
       break;
@@ -331,7 +354,15 @@ async function loadChessLibrary() {
     const records = await getAllGames();
 
     const games = records
-      .map((record) => parsePgnText(record.pgn)[0])
+      .map((record) => {
+        const game = parsePgnText(record.pgn)[0];
+
+        if (game) {
+          game._daylightRecordId = record.id;
+        }
+
+        return game;
+      })
       .filter(Boolean);
 
     renderChessGames(games);
@@ -477,6 +508,19 @@ function selectChessGame(index) {
       Number(item.dataset.index) === index
     );
   });
+}
+
+async function deleteChessGame(id) {
+  if (!id) return;
+
+  try {
+    await deleteGame(id);
+    await loadChessLibrary();
+
+    toast("Game deleted.", "success");
+  } catch (error) {
+    toast(error.message, "error");
+  }
 }
 
 function updateChessPosition(index) {

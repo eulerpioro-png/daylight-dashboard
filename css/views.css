@@ -711,3 +711,53 @@
   color: var(--text-muted);
   vertical-align: middle;
 }
+
+.chess-library-card {
+  margin-top: 1rem;
+}
+
+.chess-game-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.chess-game-item {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.chess-game-item:hover,
+.chess-game-item.active {
+  background: var(--surface-hover);
+}
+
+.chess-game-item p {
+  margin: 0.25rem 0 0;
+}
+
+.chess-game-delete {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.chess-game-delete:hover {
+  color: var(--danger);
+  background: var(--surface-hover);
+}

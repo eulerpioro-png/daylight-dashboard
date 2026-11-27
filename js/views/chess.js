@@ -5,13 +5,13 @@ export function viewChess() {
     <div class="page-head">
       <div>
         <h1>Chess</h1>
-        <p class="muted small">PGN viewer</p>
+        <p class="muted small">Your personal chess library</p>
       </div>
     </div>
 
     <div class="card">
       <div class="widget-head">
-        <h2>Open PGN file</h2>
+        <h2>Import games</h2>
         ${icon("file-up")}
       </div>
 
@@ -25,11 +25,22 @@ export function viewChess() {
         >
       </div>
 
-      <div id="chess-file-status" class="small muted" aria-live="polite">
-        No file selected.
+      <div
+        id="chess-file-status"
+        class="small muted"
+        aria-live="polite"
+      >
+        Loading library...
       </div>
     </div>
 
-    <div id="chess-viewer"></div>
+    <div class="card chess-library-card">
+      <div class="widget-head">
+        <h2>Game library</h2>
+        ${icon("library")}
+      </div>
+
+      <div id="chess-viewer"></div>
+    </div>
   `;
 }
